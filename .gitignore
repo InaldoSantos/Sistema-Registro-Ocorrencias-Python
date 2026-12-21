@@ -1,0 +1,6 @@
+# Arquivo de dados gerado pelo programa em tempo de execução
+ocorrencias.json
+
+# Cache de bytecode do Python
+__pycache__/
+*.pyc
