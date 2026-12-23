@@ -2,6 +2,10 @@
 # Projeto Final da INF032, evolução do projeto da INF029.
 
 # Etapa 1: menu principal e validação da opção digitada.
+# Etapa 2: registrar ocorrência, com código e datas automáticos.
+
+# datetime fornece a data e a hora atuais para os registros.
+from datetime import datetime
 
 STATUS_VALIDOS = ["Aberta", "Em andamento", "Concluída", "Cancelada", "Arquivada"]
 
@@ -40,6 +44,63 @@ def exibir_menu():
         return opcao
 
 
+# Devolve a data e a hora atuais em texto, no formato ano-mês-dia hora:minuto.
+# Esse formato ordena bem como texto e lê fácil no arquivo JSON.
+def data_atual():
+    return datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+# Lê um campo obrigatório: enquanto vier vazio ou só com espaços,
+# avisa e pede de novo. O strip remove os espaços das pontas.
+def ler_texto_obrigatorio(rotulo):
+    while True:
+        texto = input(rotulo).strip()
+        if texto:
+            return texto
+        print("Este campo é obrigatório. Digite um valor.")
+
+
+# Calcula o próximo código: o maior código existente mais um.
+# Assim o código nunca se repete, mesmo depois de cancelar registros.
+def proximo_codigo(ocorrencias):
+    if not ocorrencias:
+        return 1
+    return max(ocorrencia["codigo"] for ocorrencia in ocorrencias) + 1
+
+
+# Registra uma nova ocorrência na lista.
+# Título, descrição, local e responsável são obrigatórios.
+# Observação é opcional, status nasce Aberta e as datas são automáticas.
+def registrar_ocorrencia(ocorrencias):
+    print("\n--- Registrar ocorrência ---")
+
+    # Coleta os dados da pessoa, validando os campos obrigatórios.
+    titulo = ler_texto_obrigatorio("Título: ")
+    descricao = ler_texto_obrigatorio("Descrição: ")
+    local = ler_texto_obrigatorio("Local: ")
+    responsavel = ler_texto_obrigatorio("Usuário responsável: ")
+    observacao = input("Observação (opcional): ").strip()
+
+    # Monta o dicionário da ocorrência, no formato da Etapa 0.
+    agora = data_atual()
+    ocorrencia = {
+        "codigo": proximo_codigo(ocorrencias),
+        "titulo": titulo,
+        "descricao": descricao,
+        "local": local,
+        "usuario_responsavel": responsavel,
+        "status": "Aberta",
+        "observacao": observacao,
+        "data_criacao": agora,
+        "data_atualizacao": agora,
+        "historico": [],
+    }
+
+    # Guarda na lista e confirma mostrando o código gerado.
+    ocorrencias.append(ocorrencia)
+    print(f"Ocorrência {ocorrencia['codigo']} registrada com sucesso.")
+
+
 # Ponto de entrada do programa.
 def main():
     # Lista que vai guardar as ocorrências durante a execução.
@@ -54,7 +115,7 @@ def main():
             print("Encerrando o sistema. Até logo.")
             break
         elif opcao == 1:
-            print("Registrar: entra na Etapa 2.")
+            registrar_ocorrencia(ocorrencias)
         elif opcao == 2:
             print("Listar: entra na Etapa 3.")
         elif opcao == 3:
