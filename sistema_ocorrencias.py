@@ -3,6 +3,7 @@
 
 # Etapa 1: menu principal e validação da opção digitada.
 # Etapa 2: registrar ocorrência, com código e datas automáticos.
+# Etapa 3: listar resumido e consultar completo pelo código.
 
 # datetime fornece a data e a hora atuais para os registros.
 from datetime import datetime
@@ -101,6 +102,89 @@ def registrar_ocorrencia(ocorrencias):
     print(f"Ocorrência {ocorrencia['codigo']} registrada com sucesso.")
 
 
+# Procura uma ocorrência pelo código e devolve o dicionário dela,
+# ou None quando não existe registro com esse código.
+# O dicionário devolvido é o mesmo que está na lista, então quem
+# altera ou cancela nas próximas etapas mexe direto nele.
+def buscar_por_codigo(ocorrencias, codigo):
+    for ocorrencia in ocorrencias:
+        if ocorrencia["codigo"] == codigo:
+            return ocorrencia
+    return None
+
+
+# Mostra uma ocorrência completa, campo a campo.
+# Observação vazia aparece como traço, em vez de linha em branco.
+def exibir_ocorrencia(ocorrencia):
+    print(f"Código: {ocorrencia['codigo']}")
+    print(f"Título: {ocorrencia['titulo']}")
+    print(f"Descrição: {ocorrencia['descricao']}")
+    print(f"Local: {ocorrencia['local']}")
+    print(f"Usuário responsável: {ocorrencia['usuario_responsavel']}")
+    print(f"Status: {ocorrencia['status']}")
+    print(f"Observação: {ocorrencia['observacao'] or '-'}")
+    print(f"Data de criação: {ocorrencia['data_criacao']}")
+    print(f"Data de atualização: {ocorrencia['data_atualizacao']}")
+
+    # O histórico só aparece quando já tem alteração registrada.
+    if ocorrencia["historico"]:
+        print("Histórico de status:")
+        for item in ocorrencia["historico"]:
+            print(f"  {item['data']}: {item['status']} - {item['observacao']}")
+
+
+# Lista as ocorrências em resumo: código, título, status,
+# responsável e data de criação. O detalhe completo fica no
+# consultar. Registro cancelado continua aparecendo, com o
+# status visível, porque a exclusão é lógica e vale para auditoria.
+def listar_ocorrencias(ocorrencias):
+    print("\n--- Ocorrências registradas ---")
+
+    # Lista vazia avisa, em vez de não mostrar nada.
+    if not ocorrencias:
+        print("Nenhuma ocorrência registrada.")
+        return
+
+    for ocorrencia in ocorrencias:
+        print(
+            f"{ocorrencia['codigo']} - {ocorrencia['titulo']} "
+            f"[{ocorrencia['status']}] "
+            f"responsável: {ocorrencia['usuario_responsavel']} "
+            f"criada em {ocorrencia['data_criacao']}"
+        )
+
+
+# Consulta uma ocorrência pelo código e mostra o registro completo.
+# Letra ou código inexistente avisa e pede de novo; 0 volta ao menu.
+def consultar_ocorrencia(ocorrencias):
+    print("\n--- Consultar ocorrência ---")
+
+    # Sem nenhum registro, avisa e volta, sem prender no laço.
+    if not ocorrencias:
+        print("Nenhuma ocorrência registrada.")
+        return
+
+    while True:
+        # Mesmo cuidado do menu: letra não pode quebrar o programa.
+        try:
+            codigo = int(input("Código da ocorrência (0 para voltar): "))
+        except ValueError:
+            print("Código inválido. Digite um número.")
+            continue
+
+        # Zero é a saída do laço, de volta ao menu.
+        if codigo == 0:
+            return
+
+        ocorrencia = buscar_por_codigo(ocorrencias, codigo)
+        if ocorrencia is None:
+            print("Ocorrência não encontrada. Tente outro código.")
+            continue
+
+        exibir_ocorrencia(ocorrencia)
+        return
+
+
 # Ponto de entrada do programa.
 def main():
     # Lista que vai guardar as ocorrências durante a execução.
@@ -117,9 +201,9 @@ def main():
         elif opcao == 1:
             registrar_ocorrencia(ocorrencias)
         elif opcao == 2:
-            print("Listar: entra na Etapa 3.")
+            listar_ocorrencias(ocorrencias)
         elif opcao == 3:
-            print("Consultar: entra na Etapa 3.")
+            consultar_ocorrencia(ocorrencias)
         elif opcao == 4:
             print("Alterar: entra na Etapa 4.")
         elif opcao == 5:

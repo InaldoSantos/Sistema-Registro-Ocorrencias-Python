@@ -13,8 +13,9 @@ Em desenvolvimento, por etapas com aprovação:
 - Etapa 0, requisitos e estrutura do registro: concluída
 - Etapa 1, menu e validação de entrada: concluída
 - Etapa 2, registrar ocorrência: concluída
-- Etapa 3, listar e consultar: próxima
-- Etapas seguintes: alterar, cancelar e filtrar, persistência em JSON, relatório
+- Etapa 3, listar e consultar: concluída
+- Etapa 4, alterar dados e status: próxima
+- Etapas seguintes: cancelar e filtrar, persistência em JSON, relatório
 
 ## Como executar
 
