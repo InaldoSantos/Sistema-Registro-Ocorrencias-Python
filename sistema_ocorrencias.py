@@ -4,6 +4,7 @@
 # Etapa 1: menu principal e validação da opção digitada.
 # Etapa 2: registrar ocorrência, com código e datas automáticos.
 # Etapa 3: listar resumido e consultar completo pelo código.
+# Etapa 4: alterar dados e status, com histórico da mudança.
 
 # datetime fornece a data e a hora atuais para os registros.
 from datetime import datetime
@@ -185,6 +186,110 @@ def consultar_ocorrencia(ocorrencias):
         return
 
 
+# Lê um campo na alteração, mostrando o valor atual.
+# Enter em branco mantém o valor, igual ao desenho da INF029.
+def ler_campo_alteracao(rotulo, valor_atual):
+    texto = input(f"{rotulo} [{valor_atual or '-'}]: ").strip()
+    return texto if texto else valor_atual
+
+
+# Oferece os status que o alterar pode aplicar, sem Cancelada,
+# porque cancelar tem função própria com confirmação na Etapa 5.
+# Devolve o status escolhido, ou o atual se a pessoa mantiver.
+def escolher_status(status_atual):
+    opcoes = ["Aberta", "Em andamento", "Concluída", "Arquivada"]
+    print(f"Status atual: {status_atual}")
+    for numero, status in enumerate(opcoes, start=1):
+        print(f"{numero} - {status}")
+    print("0 - Manter o status atual")
+
+    while True:
+        try:
+            escolha = int(input("Novo status: "))
+        except ValueError:
+            print("Opção inválida. Digite um número.")
+            continue
+        if escolha == 0:
+            return status_atual
+        if 1 <= escolha <= len(opcoes):
+            return opcoes[escolha - 1]
+        print(f"Opção inválida. Escolha um número de 0 a {len(opcoes)}.")
+
+
+# Altera os dados e o status de uma ocorrência pelo código.
+# Registro cancelado ou arquivado é estado final de auditoria
+# e não se altera. A data de atualização só renova se algo
+# mudou de fato, e a mudança de status entra no histórico.
+def alterar_ocorrencia(ocorrencias):
+    print("\n--- Alterar ocorrência ---")
+
+    if not ocorrencias:
+        print("Nenhuma ocorrência registrada.")
+        return
+
+    # Mesmo laço do consultar: letra ou código inexistente
+    # avisa e pede de novo, 0 volta ao menu.
+    while True:
+        try:
+            codigo = int(input("Código da ocorrência (0 para voltar): "))
+        except ValueError:
+            print("Código inválido. Digite um número.")
+            continue
+        if codigo == 0:
+            return
+        ocorrencia = buscar_por_codigo(ocorrencias, codigo)
+        if ocorrencia is None:
+            print("Ocorrência não encontrada. Tente outro código.")
+            continue
+        break
+
+    # Mostra o registro antes de editar, para conferir.
+    exibir_ocorrencia(ocorrencia)
+
+    if ocorrencia["status"] in ("Cancelada", "Arquivada"):
+        print("Registro encerrado não pode ser alterado.")
+        return
+
+    print("Enter em branco mantém o valor atual.")
+    novos = {
+        "titulo": ler_campo_alteracao("Título", ocorrencia["titulo"]),
+        "descricao": ler_campo_alteracao("Descrição", ocorrencia["descricao"]),
+        "local": ler_campo_alteracao("Local", ocorrencia["local"]),
+        "usuario_responsavel": ler_campo_alteracao(
+            "Usuário responsável", ocorrencia["usuario_responsavel"]
+        ),
+        "observacao": ler_campo_alteracao("Observação", ocorrencia["observacao"]),
+    }
+    novo_status = escolher_status(ocorrencia["status"])
+
+    # Compara antes de gravar: repetir o mesmo valor não é mudança.
+    mudou = any(novos[campo] != ocorrencia[campo] for campo in novos)
+    mudou_status = novo_status != ocorrencia["status"]
+
+    if not mudou and not mudou_status:
+        print("Nada foi alterado.")
+        return
+
+    ocorrencia.update(novos)
+
+    # O histórico grava só a mudança de status, com a observação
+    # da mudança, como desenhado na Etapa 0.
+    if mudou_status:
+        observacao = input("Observação da mudança de status: ").strip()
+        ocorrencia["status"] = novo_status
+        ocorrencia["historico"].append(
+            {
+                "data": data_atual(),
+                "status": novo_status,
+                "observacao": observacao or "-",
+            }
+        )
+
+    ocorrencia["data_atualizacao"] = data_atual()
+    print("Ocorrência alterada com sucesso.")
+    exibir_ocorrencia(ocorrencia)
+
+
 # Ponto de entrada do programa.
 def main():
     # Lista que vai guardar as ocorrências durante a execução.
@@ -205,7 +310,7 @@ def main():
         elif opcao == 3:
             consultar_ocorrencia(ocorrencias)
         elif opcao == 4:
-            print("Alterar: entra na Etapa 4.")
+            alterar_ocorrencia(ocorrencias)
         elif opcao == 5:
             print("Cancelar: entra na Etapa 5.")
         elif opcao == 6:
