@@ -15,8 +15,9 @@ Em desenvolvimento, por etapas com aprovação:
 - Etapa 2, registrar ocorrência: concluída
 - Etapa 3, listar e consultar: concluída
 - Etapa 4, alterar dados e status: concluída
-- Etapa 5, cancelar e filtrar: próxima
-- Etapas seguintes: persistência em JSON, relatório
+- Etapa 5, cancelar e filtrar: concluída
+- Etapa 6, persistência em JSON: próxima
+- Etapas seguintes: relatório e exportação, relatório técnico e vídeo
 
 ## Como executar
 

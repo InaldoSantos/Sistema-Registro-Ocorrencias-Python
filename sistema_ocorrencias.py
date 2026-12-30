@@ -5,6 +5,7 @@
 # Etapa 2: registrar ocorrência, com código e datas automáticos.
 # Etapa 3: listar resumido e consultar completo pelo código.
 # Etapa 4: alterar dados e status, com histórico da mudança.
+# Etapa 5: cancelar como exclusão lógica e buscar com filtros.
 
 # datetime fornece a data e a hora atuais para os registros.
 from datetime import datetime
@@ -147,12 +148,7 @@ def listar_ocorrencias(ocorrencias):
         return
 
     for ocorrencia in ocorrencias:
-        print(
-            f"{ocorrencia['codigo']} - {ocorrencia['titulo']} "
-            f"[{ocorrencia['status']}] "
-            f"responsável: {ocorrencia['usuario_responsavel']} "
-            f"criada em {ocorrencia['data_criacao']}"
-        )
+        exibir_resumo(ocorrencia)
 
 
 # Consulta uma ocorrência pelo código e mostra o registro completo.
@@ -290,6 +286,145 @@ def alterar_ocorrencia(ocorrencias):
     exibir_ocorrencia(ocorrencia)
 
 
+# Mostra uma ocorrência em resumo, no mesmo formato da listagem.
+# A busca com filtros reaproveita este resumo no resultado.
+def exibir_resumo(ocorrencia):
+    print(
+        f"{ocorrencia['codigo']} - {ocorrencia['titulo']} "
+        f"[{ocorrencia['status']}] "
+        f"responsável: {ocorrencia['usuario_responsavel']} "
+        f"criada em {ocorrencia['data_criacao']}"
+    )
+
+
+# Cancela uma ocorrência pelo código, como exclusão lógica:
+# só o status muda para Cancelada e o registro continua na
+# lista, visível na listagem, para auditoria. Pede confirmação
+# e observação, que entra no histórico do cancelamento.
+def cancelar_ocorrencia(ocorrencias):
+    print("\n--- Cancelar ocorrência ---")
+
+    if not ocorrencias:
+        print("Nenhuma ocorrência registrada.")
+        return
+
+    # Mesmo laço das outras etapas: letra ou código inexistente
+    # avisa e pede de novo, 0 volta ao menu.
+    while True:
+        try:
+            codigo = int(input("Código da ocorrência (0 para voltar): "))
+        except ValueError:
+            print("Código inválido. Digite um número.")
+            continue
+        if codigo == 0:
+            return
+        ocorrencia = buscar_por_codigo(ocorrencias, codigo)
+        if ocorrencia is None:
+            print("Ocorrência não encontrada. Tente outro código.")
+            continue
+        break
+
+    exibir_ocorrencia(ocorrencia)
+
+    # Cancelada e Arquivada são estados finais, sem restauração.
+    if ocorrencia["status"] in ("Cancelada", "Arquivada"):
+        print("Registro encerrado não pode ser cancelado.")
+        return
+
+    # Confirmação com freio: resposta inválida pede de novo.
+    while True:
+        resposta = input("Confirma o cancelamento? (s/n): ").strip().lower()
+        if resposta in ("s", "n"):
+            break
+        print("Resposta inválida. Digite s ou n.")
+
+    if resposta == "n":
+        print("Cancelamento não realizado.")
+        return
+
+    observacao = input("Observação do cancelamento: ").strip()
+    ocorrencia["status"] = "Cancelada"
+    ocorrencia["historico"].append(
+        {
+            "data": data_atual(),
+            "status": "Cancelada",
+            "observacao": observacao or "-",
+        }
+    )
+    ocorrencia["data_atualizacao"] = data_atual()
+    print("Ocorrência cancelada com sucesso.")
+
+
+# Mostra o resultado de um filtro no resumo da listagem,
+# avisando quando nenhuma ocorrência combina.
+def exibir_resultado(resultado):
+    if not resultado:
+        print("Nenhuma ocorrência combina com o filtro.")
+        return
+    for ocorrencia in resultado:
+        exibir_resumo(ocorrencia)
+
+
+# Busca ocorrências com filtro por status, por responsável
+# ou por texto no título e na descrição. Responsável e texto
+# comparam sem diferenciar maiúsculas de minúsculas.
+def buscar_e_filtrar(ocorrencias):
+    print("\n--- Buscar e filtrar ---")
+
+    if not ocorrencias:
+        print("Nenhuma ocorrência registrada.")
+        return
+
+    print("1 - Filtrar por status")
+    print("2 - Filtrar por usuário responsável")
+    print("3 - Buscar texto no título ou na descrição")
+    print("0 - Voltar")
+
+    while True:
+        try:
+            opcao = int(input("Escolha o filtro: "))
+        except ValueError:
+            print("Opção inválida. Digite um número.")
+            continue
+        if 0 <= opcao <= 3:
+            break
+        print("Opção inválida. Escolha um número de 0 a 3.")
+
+    if opcao == 0:
+        return
+
+    if opcao == 1:
+        # Aqui entram os cinco status, incluindo Cancelada,
+        # porque filtrar é onde o registro cancelado se acha.
+        for numero, status in enumerate(STATUS_VALIDOS, start=1):
+            print(f"{numero} - {status}")
+        while True:
+            try:
+                escolha = int(input("Status: "))
+            except ValueError:
+                print("Opção inválida. Digite um número.")
+                continue
+            if 1 <= escolha <= len(STATUS_VALIDOS):
+                break
+            print(f"Opção inválida. Escolha um número de 1 a {len(STATUS_VALIDOS)}.")
+        status = STATUS_VALIDOS[escolha - 1]
+        resultado = [o for o in ocorrencias if o["status"] == status]
+    elif opcao == 2:
+        responsavel = ler_texto_obrigatorio("Usuário responsável: ").lower()
+        resultado = [
+            o for o in ocorrencias
+            if o["usuario_responsavel"].lower() == responsavel
+        ]
+    else:
+        texto = ler_texto_obrigatorio("Texto para buscar: ").lower()
+        resultado = [
+            o for o in ocorrencias
+            if texto in o["titulo"].lower() or texto in o["descricao"].lower()
+        ]
+
+    exibir_resultado(resultado)
+
+
 # Ponto de entrada do programa.
 def main():
     # Lista que vai guardar as ocorrências durante a execução.
@@ -312,9 +447,9 @@ def main():
         elif opcao == 4:
             alterar_ocorrencia(ocorrencias)
         elif opcao == 5:
-            print("Cancelar: entra na Etapa 5.")
+            cancelar_ocorrencia(ocorrencias)
         elif opcao == 6:
-            print("Buscar e filtrar: entra na Etapa 5.")
+            buscar_e_filtrar(ocorrencias)
         elif opcao == 7:
             print("Relatório: entra na Etapa 7.")
 
