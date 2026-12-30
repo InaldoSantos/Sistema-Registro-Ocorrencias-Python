@@ -17,8 +17,8 @@ Em desenvolvimento, por etapas com aprovação:
 - Etapa 4, alterar dados e status: concluída
 - Etapa 5, cancelar e filtrar: concluída
 - Etapa 6, persistência em JSON: concluída
-- Etapa 7, relatório e exportação: próxima
-- Etapa seguinte: relatório técnico e vídeo
+- Etapa 7, relatório e exportação: concluída
+- Etapa 8, relatório técnico e vídeo: próxima
 
 ## Como executar
 

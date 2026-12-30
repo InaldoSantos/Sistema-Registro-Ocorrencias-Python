@@ -7,16 +7,22 @@
 # Etapa 4: alterar dados e status, com histórico da mudança.
 # Etapa 5: cancelar como exclusão lógica e buscar com filtros.
 # Etapa 6: persistência em JSON, carregar ao abrir e salvar a cada mudança.
+# Etapa 7: relatório por status e exportação para CSV.
 
 # datetime fornece a data e a hora atuais para os registros.
 # json grava e lê a lista de ocorrências no arquivo de dados.
+# csv grava o relatório exportado para abrir em planilha.
 from datetime import datetime
+import csv
 import json
 
 STATUS_VALIDOS = ["Aberta", "Em andamento", "Concluída", "Cancelada", "Arquivada"]
 
 # Nome do arquivo onde as ocorrências ficam salvas, ao lado do programa.
 ARQUIVO_DADOS = "ocorrencias.json"
+
+# Nome do arquivo do relatório exportado, ao lado do programa.
+ARQUIVO_RELATORIO = "relatorio_ocorrencias.csv"
 
 
 # Mostra o menu, lê a opção e só devolve um número válido.
@@ -457,6 +463,59 @@ def salvar_ocorrencias(ocorrencias):
         print("Não foi possível salvar o arquivo de dados.")
 
 
+# Exporta as ocorrências para um arquivo CSV, com cabeçalho e
+# uma linha por registro. O separador é ponto e vírgula, que é
+# o que o Excel em português abre já separado em colunas, e a
+# codificação leva a marca do utf-8 para os acentos abrirem
+# certos. O histórico fica de fora, porque é uma lista dentro
+# do registro e planilha não guarda isso bem.
+def exportar_csv(ocorrencias):
+    try:
+        with open(ARQUIVO_RELATORIO, "w", encoding="utf-8-sig", newline="") as arquivo:
+            escritor = csv.writer(arquivo, delimiter=";")
+            escritor.writerow(["Código", "Título", "Descrição", "Local",
+                               "Usuário responsável", "Status", "Observação",
+                               "Data de criação", "Data de atualização"])
+            for ocorrencia in ocorrencias:
+                escritor.writerow([ocorrencia["codigo"], ocorrencia["titulo"],
+                                   ocorrencia["descricao"], ocorrencia["local"],
+                                   ocorrencia["usuario_responsavel"],
+                                   ocorrencia["status"], ocorrencia["observacao"],
+                                   ocorrencia["data_criacao"],
+                                   ocorrencia["data_atualizacao"]])
+        print(f"Relatório exportado para {ARQUIVO_RELATORIO}.")
+    except OSError:
+        print("Não foi possível exportar o relatório.")
+
+
+# Mostra o relatório resumido: total de registros e a
+# quantidade em cada status, incluindo os zerados, para a
+# leitura ficar completa. No fim pergunta se quer exportar.
+def exibir_relatorio(ocorrencias):
+    if not ocorrencias:
+        print("Nenhuma ocorrência registrada.")
+        return
+
+    print("\n--- Relatório de ocorrências ---")
+    print(f"Total de registros: {len(ocorrencias)}")
+    for status in STATUS_VALIDOS:
+        quantidade = 0
+        for ocorrencia in ocorrencias:
+            if ocorrencia["status"] == status:
+                quantidade += 1
+        print(f"{status}: {quantidade}")
+
+    while True:
+        resposta = input("Exportar para CSV? (s/n): ").strip().lower()
+        if resposta == "s":
+            exportar_csv(ocorrencias)
+            break
+        elif resposta == "n":
+            break
+        else:
+            print("Responda s ou n.")
+
+
 # Ponto de entrada do programa.
 def main():
     # Carrega as ocorrências salvas, para fechar e reabrir
@@ -484,7 +543,7 @@ def main():
         elif opcao == 6:
             buscar_e_filtrar(ocorrencias)
         elif opcao == 7:
-            print("Relatório: entra na Etapa 7.")
+            exibir_relatorio(ocorrencias)
 
 
 # Só roda o programa quando o arquivo é executado diretamente,

@@ -1,5 +1,6 @@
-# Arquivo de dados gerado pelo programa em tempo de execução
+# Arquivos gerados pelo programa em tempo de execução
 ocorrencias.json
+relatorio_ocorrencias.csv
 
 # Cache de bytecode do Python
 __pycache__/
