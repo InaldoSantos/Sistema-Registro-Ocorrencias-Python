@@ -6,13 +6,16 @@
 # Etapa 3: listar resumido e consultar completo pelo código.
 # Etapa 4: alterar dados e status, com histórico da mudança.
 # Etapa 5: cancelar como exclusão lógica e buscar com filtros.
+# Etapa 6: persistência em JSON, carregar ao abrir e salvar a cada mudança.
 
 # datetime fornece a data e a hora atuais para os registros.
+# json grava e lê a lista de ocorrências no arquivo de dados.
 from datetime import datetime
+import json
 
 STATUS_VALIDOS = ["Aberta", "Em andamento", "Concluída", "Cancelada", "Arquivada"]
 
-# Nome do arquivo onde as ocorrências serão salvas, na Etapa 6.
+# Nome do arquivo onde as ocorrências ficam salvas, ao lado do programa.
 ARQUIVO_DADOS = "ocorrencias.json"
 
 
@@ -101,6 +104,7 @@ def registrar_ocorrencia(ocorrencias):
 
     # Guarda na lista e confirma mostrando o código gerado.
     ocorrencias.append(ocorrencia)
+    salvar_ocorrencias(ocorrencias)
     print(f"Ocorrência {ocorrencia['codigo']} registrada com sucesso.")
 
 
@@ -282,6 +286,7 @@ def alterar_ocorrencia(ocorrencias):
         )
 
     ocorrencia["data_atualizacao"] = data_atual()
+    salvar_ocorrencias(ocorrencias)
     print("Ocorrência alterada com sucesso.")
     exibir_ocorrencia(ocorrencia)
 
@@ -352,6 +357,7 @@ def cancelar_ocorrencia(ocorrencias):
         }
     )
     ocorrencia["data_atualizacao"] = data_atual()
+    salvar_ocorrencias(ocorrencias)
     print("Ocorrência cancelada com sucesso.")
 
 
@@ -425,10 +431,37 @@ def buscar_e_filtrar(ocorrencias):
     exibir_resultado(resultado)
 
 
+# Carrega as ocorrências do arquivo JSON ao abrir o programa.
+# Arquivo que ainda não existe é a primeira abertura: começa
+# vazio, sem erro. Arquivo corrompido avisa e começa vazio,
+# para o programa não travar na abertura.
+def carregar_ocorrencias():
+    try:
+        with open(ARQUIVO_DADOS, "r", encoding="utf-8") as arquivo:
+            return json.load(arquivo)
+    except FileNotFoundError:
+        return []
+    except (json.JSONDecodeError, OSError):
+        print("Não foi possível ler o arquivo de dados. Começando vazio.")
+        return []
+
+
+# Salva a lista inteira no arquivo JSON, formatado e com os
+# acentos legíveis. É chamado depois de cada mudança, então
+# fechar o programa de repente não perde registro nenhum.
+def salvar_ocorrencias(ocorrencias):
+    try:
+        with open(ARQUIVO_DADOS, "w", encoding="utf-8") as arquivo:
+            json.dump(ocorrencias, arquivo, ensure_ascii=False, indent=2)
+    except OSError:
+        print("Não foi possível salvar o arquivo de dados.")
+
+
 # Ponto de entrada do programa.
 def main():
-    # Lista que vai guardar as ocorrências durante a execução.
-    ocorrencias = []
+    # Carrega as ocorrências salvas, para fechar e reabrir
+    # o programa sem perder os registros.
+    ocorrencias = carregar_ocorrencias()
 
     # Laço principal: mostra o menu até a pessoa escolher sair.
     while True:
